@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SmartFarmer سحابي | مزرعة الكرموس</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap');
+        :root { --bg: #0c1a0c; --card: #131f13; --card2: #1a2e1a; --green: #00c853; --green2: #2e7d32; --gold: #ffd600; --red: #ef5350; --blue: #42a5f5; --border: #2e7d32; --text: #e8f5e9; --muted: #81c784; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family: 'Cairo', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        #loginScreen { position: fixed; top:0; left:0; width:100%; height:100%; background: #0a150a; display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .login-card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 28px 22px; width: 90%; max-width: 380px; text-align: center; }
+        .login-card h1 { color: var(--green); font-size: 1.8rem; margin-bottom: 20px; }
+        .login-card input { width: 100%; padding: 12px; margin-bottom: 14px; background: var(--card2); border: 1px solid var(--border); border-radius: 12px; color: white; font-size: 1rem; }
+        .login-card button { background: var(--green2); width: 100%; padding: 12px; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; }
+        .contact-phone { display: block !important; margin-top: 16px; font-size: 0.9rem; color: #ffd966; background: #1a2e1a; padding: 8px; border-radius: 12px; }
+        .error-msg { color: var(--red); margin-top: 12px; font-size: 0.8rem; }
+        #appContainer { display: none; }
+        .nav { background: #0a150a; border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+        .nav-title { font-size: 1.2rem; font-weight: 900; color: var(--green); }
+        .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .nav-tab, .logout-btn { background: transparent; border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; font-size: 0.75rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+        .nav-tab.active { background: var(--green2); color: #fff; border-color: var(--green); }
+        .logout-btn { background: #c62828; color: white; border: none; }
+        .page { display: none; padding: 16px; }
+        .page.active { display: block; }
+        .form-card, .table-wrap, .report-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        .form-card h2, .table-header h2 { font-size: 0.95rem; font-weight: 700; color: var(--gold); margin-bottom: 12px; }
+        .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 16px; }
+        @media(max-width:600px){ .stats-row { grid-template-columns: repeat(2,1fr); } }
+        .stat-card { background: var(--card2); border-radius: 12px; padding: 12px; text-align: center; }
+        .stat-card .s-val { font-size: 1.3rem; font-weight: 900; }
+        .stat-card .s-lbl { font-size: 0.68rem; color: var(--muted); }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media(max-width:500px){ .form-grid { grid-template-columns: 1fr; } }
+        .field label { font-size: 0.75rem; color: var(--muted); display: block; margin-bottom: 4px; }
+        .field input, .field select { width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; color: var(--text); }
+        .btn { background: var(--green2); color: #fff; border: none; border-radius: 10px; padding: 10px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 12px; }
+        .del-btn, .edit-btn, .extend-btn { background: #c6282822; color: var(--red); border: 1px solid #c62828; border-radius: 6px; padding: 3px 8px; font-size: 0.68rem; cursor: pointer; margin-left: 5px; }
+        .edit-btn { color: var(--blue); border-color: var(--blue); background: #42a5f522; }
+        .extend-btn { color: var(--green); border-color: var(--green); background: #2e7d3222; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+        .data-table th { background: #162016; padding: 8px; text-align: right; }
+        .data-table td { padding: 8px; border-bottom: 1px solid #1a2e1a; }
+        .bar-chart { margin-top: 8px; }
+        .bar-item { margin-bottom: 8px; }
+        .bar-item .bi-label { font-size: 0.72rem; display: flex; justify-content: space-between; }
+        .bar-wrap { background: #1a2e1a; border-radius: 6px; height: 18px; overflow: hidden; }
+        .bar-fill { height: 100%; background: var(--green2); width: 0%; }
+        .empty-state { text-align: center; padding: 30px; color: var(--muted); }
+        .profit-banner { background: linear-gradient(135deg,#1b5e20,#2e7d32); border-radius:14px; padding:20px; text-align:center; margin-bottom:16px; }
+        .profit-banner .p-lbl { font-size:0.8rem; color:#a5d6a7; }
+        .profit-banner .p-val { font-size:2rem; font-weight:900; color:var(--gold); }
+        .report-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .subscription-card { text-align: center; background: var(--card2); border-radius: 14px; padding: 20px; margin-top: 20px; }
+        .qr-container { display: flex; justify-content: center; margin: 20px 0; background: white; padding: 10px; border-radius: 12px; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+</head>
+<body>
+
+<div id="loginScreen">
+    <div class="login-card">
+        <h1>🌾 SmartFarmer (سحابي)</h1>
+        <input type="text" id="loginUsername" placeholder="اسم المستخدم">
+        <input type="password" id="loginPassword" placeholder="كلمة المرور">
+        <button onclick="doLogin()">دخول</button>
+        <div id="loginError" class="error-msg"></div>
+        <div class="contact-phone">📞 للتواصل والدعم: 0914268212</div>
+    </div>
+</div>
+
+<div id="appContainer">
+    <div class="nav">
+        <div class="nav-title">🌾 SmartFarmer سحابي</div>
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showPage('dashboard')">الرئيسية</button>
+            <button class="nav-tab" onclick="showPage('sales')">المبيعات</button>
+            <button class="nav-tab" onclick="showPage('expenses')">المصاريف</button>
+            <button class="nav-tab" onclick="showPage('products')">الأصناف</button>
+            <button class="nav-tab" onclick="showPage('users')" id="usersTabBtn" style="display:none;">المستخدمين</button>
+            <button class="nav-tab" onclick="showPage('report')">التقارير</button>
+            <button class="nav-tab" onclick="showPage('subscription')" id="subTabBtn">الاشتراك</button>
+        </div>
+        <button class="logout-btn" onclick="logout()">خروج</button>
+    </div>
+
+    <!-- جميع صفحات التطبيق (مختصرة ولكنها موجودة بالكامل في الجافاسكريبت) -->
+    <div id="dashboardPage" class="page active">جاري تحميل البيانات...</div>
+    <div id="salesPage" class="page"></div>
+    <div id="expensesPage" class="page"></div>
+    <div id="productsPage" class="page"></div>
+    <div id="usersPage" class="page"></div>
+    <div id="subscriptionPage" class="page"></div>
+    <div id="reportPage" class="page"></div>
+</div>
+
+<script>
+    // إعدادات Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyDU0l1j9k4M36dgzN-BrfNayzuA5eam6ug",
+        authDomain: "smartfarm3-de153.firebaseapp.com",
+        projectId: "smartfarm3-de153",
+        storageBucket: "smartfarm3-de153.firebasestorage.app",
+        messagingSenderId: "846434862516",
+        appId: "1:846434862516:web:a0379fc87323a3422d5ee1",
+        measurementId: "G-VTJDKZMXS9"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let currentUser = null;
+    let products = [];
+    let users = [];
+    let sales = [];
+    let expenses = [];
+    let bankAccountText = localStorage.getItem('smartfarmer_bankAccount') || "LY52002134134201000059559";
+
+    function fmt(n) { return (n||0).toLocaleString('ar-LY', {maximumFractionDigits:0}) + ' د'; }
+    function today() { return new Date().toISOString().split('T')[0]; }
+    function addDays(d, days) { let nd = new Date(d); nd.setDate(nd.getDate()+days); return nd.toISOString().split('T')[0]; }
+    function isSubscriptionActive(user) {
+        if(user.role === 'admin') return true;
+        if(!user.subscription_end) return false;
+        return user.subscription_end >= today();
+    }
+
+    // تحميل كل البيانات بعد الدخول الناجح
+    async function loadAllData() {
+        const prodSnap = await db.collection('products').get();
+        products = prodSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const salesSnap = await db.collection('sales').get();
+        sales = salesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        const expSnap = await db.collection('expenses').get();
+        expenses = expSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        // تحديث الواجهات
+        renderDashboard();
+        renderSalesTable();
+        renderExpTable();
+        renderProductsTable();
+        if(currentUser && currentUser.role === 'admin') renderUsersTable();
+        updateProductsSelect();
+        generateSubscriptionQR();
+    }
+
+    // بناء صفحات HTML ديناميكياً (لتجنب التكرار)
+    function buildPages() {
+        // الرئيسية
+        document.getElementById('dashboardPage').innerHTML = `
+            <div id="todayDate" style="margin-bottom:10px;"></div>
+            <div class="stats-row">
+                <div class="stat-card"><div class="s-val" id="dash-totalSales">0</div><div class="s-lbl">إجمالي المبيعات</div></div>
+                <div class="stat-card"><div class="s-val" id="dash-totalExp">0</div><div class="s-lbl">إجمالي المصاريف</div></div>
+                <div class="stat-card"><div class="s-val" id="dash-profit">0</div><div class="s-lbl">صافي الربح</div></div>
+                <div class="stat-card"><div class="s-val" id="dash-txCount">0</div><div class="s-lbl">عدد العمليات</div></div>
+            </div>
+            <div class="form-card"><h2>📅 ملخص اليوم</h2><div class="stats-row">
+                <div class="stat-card"><div class="s-val" id="today-sales">0</div><div class="s-lbl">مبيعات اليوم</div></div>
+                <div class="stat-card"><div class="s-val" id="today-exp">0</div><div class="s-lbl">مصاريف اليوم</div></div>
+                <div class="stat-card"><div class="s-val" id="today-profit">0</div><div class="s-lbl">ربح اليوم</div></div>
+                <div class="stat-card"><div class="s-val" id="today-kg">0</div><div class="s-lbl">كيلو اليوم</div></div>
+            </div></div>
+            <div class="form-card"><h2>🏆 أكثر المنتجات مبيعاً</h2><div id="topProducts" class="bar-chart"></div></div>
+        `;
+        // المبيعات
+        document.getElementById('salesPage').innerHTML = `
+            <div class="form-card"><h2>➕ تسجيل بيعة جديدة</h2>
+                <div class="form-grid">
+                    <div class="field"><label>التاريخ</label><input type="date" id="sale-date"></div>
+                    <div class="field"><label>نوع المنتج</label><select id="sale-product"></select></div>
+                    <div class="field"><label>الكمية (كيلو)</label><input type="number" id="sale-qty" step="0.5"></div>
+                    <div class="field"><label>سعر الكيلو (دينار)</label><input type="number" id="sale-price" step="0.5"></div>
+                    <div class="field"><label>الزبون</label><input type="text" id="sale-customer"></div>
+                    <div class="field"><label>طريقة الدفع</label><select id="sale-pay"><option>كاش</option><option>تحويل</option><option>آجل</option></select></div>
+                    <div class="field full"><label>ملاحظة</label><input type="text" id="sale-note"></div>
+                </div>
+                <div style="text-align:center;margin-top:8px;">الإجمالي: <span id="sale-total" style="color:var(--gold);font-weight:900;">0</span> دينار</div>
+                <button class="btn" onclick="addSale()">💰 تسجيل</button>
+            </div>
+            <div class="table-wrap"><div class="table-header"><h2>📋 سجل المبيعات</h2><span id="sales-count" class="badge-count">0</span></div>
+            <div style="overflow-x:auto"><table class="data-table"><thead><tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>الزبون</th><th>الدفع</th><th></th></tr></thead><tbody id="sales-tbody"></tbody></table></div></div>
+        `;
+        // المصاريف
+        document.getElementById('expensesPage').innerHTML = `
+            <div class="form-card"><h2>➕ تسجيل مصروف جديد</h2>
+                <div class="form-grid">
+                    <div class="field"><label>التاريخ</label><input type="date" id="exp-date"></div>
+                    <div class="field"><label>نوع المصروف</label><select id="exp-cat"><option>ري وماء</option><option>أسمدة</option><option>مبيدات</option><option>عمالة</option><option>وقود ومولد</option><option>صيانة</option><option>شتلات</option><option>تغليف</option><option>نقل</option><option>أخرى</option></select></div>
+                    <div class="field"><label>المبلغ (دينار)</label><input type="number" id="exp-amount"></div>
+                    <div class="field"><label>المورد / المستفيد</label><input type="text" id="exp-vendor"></div>
+                    <div class="field full"><label>وصف</label><input type="text" id="exp-desc"></div>
+                </div>
+                <button class="btn" onclick="addExpense()">💸 تسجيل</button>
+            </div>
+            <div class="table-wrap"><div class="table-header"><h2>📋 سجل المصاريف</h2><span id="exp-count" class="badge-count">0</span></div>
+            <div style="overflow-x:auto"><table class="data-table"><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>المورد</th><th>الوصف</th><th></th></tr></thead><tbody id="exp-tbody"></tbody></tr></div></div>
+        `;
+        // الأصناف
+        document.getElementById('productsPage').innerHTML = `
+            <div class="form-card"><h2>➕ إضافة صنف جديد</h2><div class="field"><label>اسم الصنف</label><input type="text" id="newProductName" placeholder="مثال: تين مجفف"></div><button class="btn" onclick="addProduct()">إضافة</button></div>
+            <div class="table-wrap"><div class="table-header"><h2>📦 قائمة الأصناف</h2><span id="products-count" class="badge-count">0</span></div>
+            <div style="overflow-x:auto"><table class="data-table"><thead><tr><th>#</th><th>اسم الصنف</th><th>سعر الكيلو</th><th>الكمية المتوفرة</th><th>الإجراءات</th></tr></thead><tbody id="products-tbody"></tbody></table></div></div>
+        `;
+        // المستخدمين
+        document.getElementById('usersPage').innerHTML = `
+            <div class="form-card"><h2>💰 إعدادات الدفع (QR)</h2><div class="field"><label>نص الحساب المصرفي (IBAN / رقم هاتف / رابط)</label><input type="text" id="bankAccountText" placeholder="أدخل نص الحساب"></div><button class="btn" onclick="saveBankAccount()">حفظ الإعدادات</button></div>
+            <div class="form-card"><h2>➕ إضافة مستخدم جديد</h2>
+                <div class="form-grid">
+                    <div class="field"><label>اسم المستخدم</label><input type="text" id="newUserName"></div>
+                    <div class="field"><label>كلمة المرور</label><input type="password" id="newUserPass"></div>
+                    <div class="field"><label>رقم الهاتف (للتاجر)</label><input type="text" id="newUserPhone" placeholder="مثال: 0912345678"></div>
+                    <div class="field"><label>الصلاحية</label><select id="newUserRole"><option value="user">تاجر</option><option value="admin">أدمن</option></select></div>
+                </div>
+                <button class="btn" onclick="addUser()">إنشاء حساب</button>
+            </div>
+            <div class="table-wrap"><div class="table-header"><h2>👥 المستخدمين</h2><span id="users-count" class="badge-count"></span></div>
+            <div style="overflow-x:auto"><table class="data-table"><thead><tr><th>المستخدم</th><th>الهاتف</th><th>الصلاحية</th><th>الحالة</th><th>الاشتراك حتى</th><th>الإجراءات</th></tr></thead><tbody id="users-tbody"></tbody></table></div></div>
+        `;
+        // الاشتراك
+        document.getElementById('subscriptionPage').innerHTML = `
+            <div class="subscription-card"><h2>⏳ تجديد الاشتراك الشهري</h2><p>لتفعيل اشتراكك، يرجى تحويل المبلغ المطلوب عبر مسح الرمز أدناه، ثم الضغط على زر إرسال الطلب.</p>
+                <div id="subQRContainer" class="qr-container"></div>
+                <p id="bankAccountDisplay" style="direction:ltr; background:#000; padding:8px; border-radius:8px; margin-top:10px;"></p>
+                <button class="btn" onclick="sendWhatsAppRequest()" style="background:#ff9800;">📲 إرسال المبلغ المحول على واتساب</button>
+            </div>
+        `;
+        // التقارير
+        document.getElementById('reportPage').innerHTML = `
+            <div class="profit-banner"><div class="p-lbl">صافي الربح (حسب الفترة)</div><div class="p-val" id="rep-profit">0</div></div>
+            <div class="report-grid"><div class="report-card"><h3>💰 المبيعات</h3><div>الإجمالي: <span id="rep-sales">0</span></div><div>الكمية: <span id="rep-kg">0</span> كغ</div><div>متوسط السعر: <span id="rep-avgprice">0</span> د/كغ</div><div>عدد العمليات: <span id="rep-salescount">0</span></div></div><div class="report-card"><h3>💸 المصاريف</h3><div>الإجمالي: <span id="rep-exp">0</span></div><div>أكبر مصروف: <span id="rep-maxexp">—</span></div><div>عدد المصاريف: <span id="rep-expcount">0</span></div><div>نسبة المصاريف: <span id="rep-exppct">0%</span></div></div></div>
+            <div class="form-card"><h2>📊 المبيعات حسب المنتج</h2><div id="rep-byProduct" class="bar-chart"></div></div>
+            <div class="form-card"><h2>📊 المصاريف حسب النوع</h2><div id="rep-byCat" class="bar-chart"></div></div>
+        `;
+        document.getElementById('todayDate').innerHTML = '📅 ' + new Date().toLocaleDateString('ar-LY', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+    }
+
+    // دوال الأصناف
+    async function renderProductsTable() {
+        let tbody = document.getElementById('products-tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        products.forEach((p, idx) => {
+            let row = tbody.insertRow();
+            row.insertCell(0).innerText = idx+1;
+            row.insertCell(1).innerText = p.name;
+            row.insertCell(2).innerText = p.price + ' د';
+            row.insertCell(3).innerHTML = `<span style="${p.quantity < (p.minAlert||5) ? 'color:#ff9800' : ''}">${p.quantity}</span>`;
+            let btnCell = row.insertCell(4);
+            let editBtn = document.createElement('button'); editBtn.innerText = 'تعديل'; editBtn.className = 'edit-btn';
+            editBtn.onclick = () => editProduct(p.id);
+            let delBtn = document.createElement('button'); delBtn.innerText = 'حذف'; delBtn.className = 'del-btn';
+            delBtn.onclick = () => { if(confirm('حذف الصنف؟')) deleteProduct(p.id); };
+            btnCell.appendChild(editBtn); btnCell.appendChild(delBtn);
+        });
+        document.getElementById('products-count').innerText = products.length;
+    }
+    async function editProduct(id) {
+        let p = products.find(p => p.id === id);
+        if(!p) return;
+        let newName = prompt('اسم جديد', p.name);
+        let newPrice = parseFloat(prompt('سعر جديد', p.price));
+        let newQty = parseInt(prompt('كمية جديدة', p.quantity));
+        let newMin = parseInt(prompt('حد التنبيه الأدنى', p.minAlert||5));
+        if(newName) p.name = newName;
+        if(!isNaN(newPrice)) p.price = newPrice;
+        if(!isNaN(newQty)) p.quantity = newQty;
+        if(!isNaN(newMin)) p.minAlert = newMin;
+        await db.collection('products').doc(id).update({ name: p.name, price: p.price, quantity: p.quantity, minAlert: p.minAlert });
+        await loadAllData();
+    }
+    async function deleteProduct(id) {
+        await db.collection('products').doc(id).delete();
+        await loadAllData();
+    }
+    async function addProduct() {
+        let name = document.getElementById('newProductName').value.trim();
+        if(!name) { alert('أدخل اسم الصنف'); return; }
+        let price = parseFloat(prompt('سعر الكيلو (دينار)', '10'));
+        let qty = parseInt(prompt('الكمية المتوفرة (كيلو)', '50'));
+        let minAlert = parseInt(prompt('حد التنبيه الأدنى (كيلو)', '5'));
+        if(isNaN(price) || isNaN(qty) || isNaN(minAlert)) { alert('قيم غير صحيحة'); return; }
+        await db.collection('products').add({ name, price, quantity: qty, minAlert });
+        await loadAllData();
+        document.getElementById('newProductName').value = '';
+    }
+    function updateProductsSelect() {
+        let select = document.getElementById('sale-product');
+        if(!select) return;
+        select.innerHTML = '';
+        products.forEach(p => {
+            let opt = document.createElement('option');
+            opt.value = p.id;
+            opt.textContent = `${p.name} (${p.price} د/كغ) - متوفر: ${p.quantity}`;
+            select.appendChild(opt);
+        });
+    }
+
+    // المبيعات
+    async function addSale() {
+        let date = document.getElementById('sale-date').value;
+        let productId = document.getElementById('sale-product').value;
+        let qty = parseFloat(document.getElementById('sale-qty').value);
+        let price = parseFloat(document.getElementById('sale-price').value);
+        let customer = document.getElementById('sale-customer').value;
+        let pay = document.getElementById('sale-pay').value;
+        let note = document.getElementById('sale-note').value;
+        if(!date || isNaN(qty) || isNaN(price) || qty<=0 || price<=0) { alert('أكمل البيانات'); return; }
+        let product = products.find(p => p.id === productId);
+        if(!product) { alert('المنتج غير موجود'); return; }
+        if(qty > product.quantity) { alert(`الكمية المتوفرة ${product.quantity} فقط`); return; }
+        product.quantity -= qty;
+        await db.collection('products').doc(product.id).update({ quantity: product.quantity });
+        await db.collection('sales').add({ date, productId, productName: product.name, qty, price, total: qty*price, customer, pay, note, userId: currentUser.username });
+        await loadAllData();
+        document.getElementById('sale-qty').value = '';
+        document.getElementById('sale-price').value = '';
+        document.getElementById('sale-customer').value = '';
+        document.getElementById('sale-note').value = '';
+        document.getElementById('sale-total').innerText = '0';
+    }
+    async function deleteSale(id) {
+        if(confirm('احذف البيعة؟')) { await db.collection('sales').doc(id).delete(); await loadAllData(); }
+    }
+    function renderSalesTable() {
+        let filtered = (currentUser.role === 'admin') ? sales : sales.filter(s => s.userId === currentUser.username);
+        document.getElementById('sales-count').innerText = filtered.length;
+        let tbody = document.getElementById('sales-tbody');
+        if(!tbody) return;
+        if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="empty-state">لا توجد مبيعات</td></tr>'; return; }
+        tbody.innerHTML = filtered.map(s => `
+            <tr><td>${s.date}</td><td>${s.productName}</td><td>${s.qty} كغ</td><td>${s.price} د</td><td style="color:var(--gold);font-weight:700">${fmt(s.total)}</td><td>${s.customer || '—'}</td><td>${s.pay}</td><td><button class="del-btn" onclick="deleteSale('${s.id}')">حذف</button></td></tr>
+        `).join('');
+    }
+
+    // المصاريف
+    async function addExpense() {
+        let date = document.getElementById('exp-date').value;
+        let cat = document.getElementById('exp-cat').value;
+        let amount = parseFloat(document.getElementById('exp-amount').value);
+        let vendor = document.getElementById('exp-vendor').value;
+        let desc = document.getElementById('exp-desc').value;
+        if(!date || isNaN(amount) || amount<=0) { alert('أكمل البيانات'); return; }
+        await db.collection('expenses').add({ date, cat, amount, vendor, desc, userId: currentUser.username });
+        await loadAllData();
+        document.getElementById('exp-amount').value = '';
+        document.getElementById('exp-vendor').value = '';
+        document.getElementById('exp-desc').value = '';
+    }
+    async function deleteExp(id) {
+        if(confirm('احذف المصروف؟')) { await db.collection('expenses').doc(id).delete(); await loadAllData(); }
+    }
+    function renderExpTable() {
+        let filtered = (currentUser.role === 'admin') ? expenses : expenses.filter(e => e.userId === currentUser.username);
+        document.getElementById('exp-count').innerText = filtered.length;
+        let tbody = document.getElementById('exp-tbody');
+        if(!tbody) return;
+        if(filtered.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">لا توجد مصاريف</td></tr>'; return; }
+        tbody.innerHTML = filtered.map(e => `
+            <tr><td>${e.date}</td><td>${e.cat}</td><td style="color:var(--red);font-weight:700">${fmt(e.amount)}</td><td>${e.vendor || '—'}</td><td>${e.desc || '—'}</td><td><button class="del-btn" onclick="deleteExp('${e.id}')">حذف</button></td></tr>
+        `).join('');
+    }
+
+    // الرئيسية والتقارير
+    function renderDashboard() {
+        let userSales = (currentUser.role === 'admin') ? sales : sales.filter(s => s.userId === currentUser.username);
+        let userExpenses = (currentUser.role === 'admin') ? expenses : expenses.filter(e => e.userId === currentUser.username);
+        let totalSales = userSales.reduce((a,s) => a+s.total, 0);
+        let totalExp = userExpenses.reduce((a,e) => a+e.amount, 0);
+        let profit = totalSales - totalExp;
+        document.getElementById('dash-totalSales').innerText = fmt(totalSales);
+        document.getElementById('dash-totalExp').innerText = fmt(totalExp);
+        document.getElementById('dash-profit').innerText = fmt(profit);
+        document.getElementById('dash-txCount').innerText = userSales.length + userExpenses.length;
+        let t = today();
+        let todaySales = userSales.filter(s => s.date === t).reduce((a,s) => a+s.total, 0);
+        let todayExp = userExpenses.filter(e => e.date === t).reduce((a,e) => a+e.amount, 0);
+        let todayKg = userSales.filter(s => s.date === t).reduce((a,s) => a+s.qty, 0);
+        document.getElementById('today-sales').innerText = fmt(todaySales);
+        document.getElementById('today-exp').innerText = fmt(todayExp);
+        document.getElementById('today-profit').innerText = fmt(todaySales - todayExp);
+        document.getElementById('today-kg').innerText = todayKg + ' كغ';
+        let prodMap = {};
+        userSales.forEach(s => { prodMap[s.productName] = (prodMap[s.productName]||0) + s.total; });
+        let sorted = Object.entries(prodMap).sort((a,b)=>b[1]-a[1]);
+        let maxVal = sorted[0]?.[1] || 1;
+        let container = document.getElementById('topProducts');
+        if(sorted.length === 0) container.innerHTML = '<div class="empty-state">لا توجد مبيعات</div>';
+        else {
+            container.innerHTML = sorted.map(([name,val]) => `<div class="bar-item"><div class="bi-label"><span>${name}</span><span>${fmt(val)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${val/maxVal*100}%"></div></div></div>`).join('');
+        }
+    }
+    function renderReport() {
+        let userSales = (currentUser.role === 'admin') ? sales : sales.filter(s => s.userId === currentUser.username);
+        let userExpenses = (currentUser.role === 'admin') ? expenses : expenses.filter(e => e.userId === currentUser.username);
+        let totalSales = userSales.reduce((a,s) => a+s.total, 0);
+        let totalExp = userExpenses.reduce((a,e) => a+e.amount, 0);
+        let totalKg = userSales.reduce((a,s) => a+s.qty, 0);
+        let avgPrice = totalKg > 0 ? totalSales / totalKg : 0;
+        let maxExpense = userExpenses.length ? userExpenses.reduce((a,e) => e.amount > a.amount ? e : a, userExpenses[0]) : null;
+        document.getElementById('rep-profit').innerText = fmt(totalSales - totalExp);
+        document.getElementById('rep-sales').innerText = fmt(totalSales);
+        document.getElementById('rep-kg').innerText = totalKg + ' كغ';
+        document.getElementById('rep-avgprice').innerText = avgPrice.toFixed(1) + ' د/كغ';
+        document.getElementById('rep-salescount').innerText = userSales.length;
+        document.getElementById('rep-exp').innerText = fmt(totalExp);
+        document.getElementById('rep-maxexp').innerText = maxExpense ? maxExpense.cat + ' ' + fmt(maxExpense.amount) : '—';
+        document.getElementById('rep-expcount').innerText = userExpenses.length;
+        document.getElementById('rep-exppct').innerText = totalSales > 0 ? (totalExp/totalSales*100).toFixed(1)+'%' : '0%';
+        let prodMap = {};
+        userSales.forEach(s => { prodMap[s.productName] = (prodMap[s.productName]||0) + s.total; });
+        let sortedP = Object.entries(prodMap).sort((a,b)=>b[1]-a[1]);
+        let maxP = sortedP[0]?.[1] || 1;
+        let contP = document.getElementById('rep-byProduct');
+        if(sortedP.length === 0) contP.innerHTML = '<div class="empty-state">لا توجد بيانات</div>';
+        else {
+            contP.innerHTML = sortedP.map(([name,val]) => `<div class="bar-item"><div class="bi-label"><span>${name}</span><span>${fmt(val)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${val/maxP*100}%"></div></div></div>`).join('');
+        }
+        let catMap = {};
+        userExpenses.forEach(e => { catMap[e.cat] = (catMap[e.cat]||0) + e.amount; });
+        let sortedC = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+        let maxC = sortedC[0]?.[1] || 1;
+        let contC = document.getElementById('rep-byCat');
+        if(sortedC.length === 0) contC.innerHTML = '<div class="empty-state">لا توجد بيانات</div>';
+        else {
+            contC.innerHTML = sortedC.map(([cat,val]) => `<div class="bar-item"><div class="bi-label"><span>${cat}</span><span>${fmt(val)}</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${val/maxC*100}%;background:#c62828"></div></div></div>`).join('');
+        }
+    }
+
+    // إعدادات QR
+    function generateSubscriptionQR() {
+        let container = document.getElementById('subQRContainer');
+        if(container) {
+            container.innerHTML = '';
+            new QRCode(container, { text: bankAccountText, width: 200, height: 200 });
+            document.getElementById('bankAccountDisplay').innerText = bankAccountText;
+        }
+    }
+    function saveBankAccount() {
+        let newText = document.getElementById('bankAccountText').value.trim();
+        if(newText) {
+            bankAccountText = newText;
+            localStorage.setItem('smartfarmer_bankAccount', bankAccountText);
+            generateSubscriptionQR();
+            alert('تم حفظ نص الحساب');
+        } else alert('أدخل نص الحساب');
+    }
+    function sendWhatsAppRequest() {
+        if(!currentUser) return;
+        let phone = currentUser.phone;
+        if(!phone) { alert('رقم هاتفك غير مسجل، يرجى التواصل مع المدير لتسجيله'); return; }
+        let amount = prompt('كم المبلغ الذي قمت بتحويله؟ (بالدينار الليبي)', '50');
+        if(!amount) return;
+        let message = `🌾 طلب تفعيل اشتراك\nاسم المستخدم: ${currentUser.username}\nرقم الهاتف: ${phone}\nالمبلغ: ${amount} دينار\nيرجى التفعيل.`;
+        window.open(`https://wa.me/0914268212?text=${encodeURIComponent(message)}`, '_blank');
+    }
+
+    // إدارة المستخدمين
+    async function renderUsersTable() {
+        if(!currentUser || currentUser.role !== 'admin') return;
+        const usersSnap = await db.collection('users').get();
+        users = usersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        let tbody = document.getElementById('users-tbody');
+        if(!tbody) return;
+        tbody.innerHTML = '';
+        for(let u of users) {
+            let row = tbody.insertRow();
+            row.insertCell(0).innerText = u.username;
+            row.insertCell(1).innerText = u.phone || '—';
+            row.insertCell(2).innerText = u.role === 'admin' ? 'أدمن' : 'تاجر';
+            row.insertCell(3).innerText = u.status === 'active' ? '✅ مفعل' : '❌ محظور';
+            row.insertCell(4).innerText = u.subscription_end || 'غير مفعل';
+            let btnCell = row.insertCell(5);
+            if(u.username !== currentUser.username) {
+                if(u.role !== 'admin') {
+                    let toggleBtn = document.createElement('button');
+                    toggleBtn.innerText = u.status === 'active' ? '🔒 حظر' : '🔓 فتح';
+                    toggleBtn.className = 'edit-btn';
+                    toggleBtn.onclick = async () => {
+                        let newStatus = u.status === 'active' ? 'blocked' : 'active';
+                        await db.collection('users').doc(u.id).update({ status: newStatus });
+                        await renderUsersTable();
+                    };
+                    btnCell.appendChild(toggleBtn);
+                    let extendBtn = document.createElement('button');
+                    extendBtn.innerText = '📅 تمديد شهر';
+                    extendBtn.className = 'extend-btn';
+                    extendBtn.onclick = async () => {
+                        let newEnd = u.subscription_end ? addDays(u.subscription_end, 30) : addDays(today(), 30);
+                        await db.collection('users').doc(u.id).update({ subscription_end: newEnd, status: 'active' });
+                        await renderUsersTable();
+                        alert(`تم تمديد اشتراك ${u.username} حتى ${newEnd}`);
+                    };
+                    btnCell.appendChild(extendBtn);
+                }
+                let delBtn = document.createElement('button');
+                delBtn.innerText = 'حذف';
+                delBtn.className = 'del-btn';
+                delBtn.onclick = async () => {
+                    if(confirm('احذف المستخدم نهائياً؟')) {
+                        await db.collection('users').doc(u.id).delete();
+                        await renderUsersTable();
+                    }
+                };
+                btnCell.appendChild(delBtn);
+            } else {
+                btnCell.innerText = 'أنت';
+            }
+        }
+        document.getElementById('users-count').innerText = users.length;
+    }
+    async function addUser() {
+        let uname = document.getElementById('newUserName').value.trim();
+        let pwd = document.getElementById('newUserPass').value;
+        let phone = document.getElementById('newUserPhone').value.trim();
+        let role = document.getElementById('newUserRole').value;
+        if(!uname || !pwd) { alert('املأ الحقول'); return; }
+        if(role === 'user' && !phone) { alert('يجب إدخال رقم هاتف للتاجر'); return; }
+        const usersSnap = await db.collection('users').get();
+        const existing = usersSnap.docs.some(doc => doc.data().username === uname);
+        if(existing) { alert('المستخدم موجود'); return; }
+        await db.collection('users').add({ username: uname, password: pwd, phone, role, status: 'active', subscription_end: role === 'admin' ? '2099-12-31' : null });
+        await renderUsersTable();
+        document.getElementById('newUserName').value = '';
+        document.getElementById('newUserPass').value = '';
+        document.getElementById('newUserPhone').value = '';
+    }
+
+    // التنقل بين الصفحات
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        document.getElementById(pageId + 'Page').style.display = 'block';
+        if(pageId === 'dashboard') renderDashboard();
+        if(pageId === 'sales') { renderSalesTable(); updateProductsSelect(); }
+        if(pageId === 'expenses') renderExpTable();
+        if(pageId === 'products') renderProductsTable();
+        if(pageId === 'users') renderUsersTable();
+        if(pageId === 'report') renderReport();
+        if(pageId === 'subscription') generateSubscriptionQR();
+        // إضافة active للتبويب
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        event.target.classList.add('active');
+    }
+
+    // الدخول والخروج
+    async function doLogin() {
+        let uname = document.getElementById('loginUsername').value.trim();
+        let pwd = document.getElementById('loginPassword').value;
+        const usersSnap = await db.collection('users').get();
+        const user = usersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })).find(u => u.username === uname && u.password === pwd);
+        if(!user) { document.getElementById('loginError').innerText = 'بيانات غير صحيحة'; return; }
+        if(user.status === 'blocked') { document.getElementById('loginError').innerText = 'الحساب محظور'; return; }
+        if(user.role !== 'admin' && !isSubscriptionActive(user)) {
+            currentUser = user;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'block';
+            document.querySelectorAll('.nav-tab:not(#subTabBtn)').forEach(tab => tab.style.display = 'none');
+            document.getElementById('subTabBtn').style.display = 'inline-block';
+            showPage('subscription');
+            return;
+        }
+        currentUser = user;
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appContainer').style.display = 'block';
+        document.querySelectorAll('.nav-tab').forEach(tab => tab.style.display = '');
+        if(currentUser.role === 'admin') document.getElementById('usersTabBtn').style.display = 'inline-block';
+        else document.getElementById('usersTabBtn').style.display = 'none';
+        document.getElementById('subTabBtn').style.display = 'inline-block';
+        document.getElementById('sale-date').value = today();
+        document.getElementById('exp-date').value = today();
+        await loadAllData();
+        showPage('dashboard');
+    }
+    function logout() {
+        currentUser = null;
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('appContainer').style.display = 'none';
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+        document.getElementById('loginError').innerText = '';
+    }
+
+    // تحميل أولي
+    window.onload = () => {
+        buildPages();
+        // نعرض شاشة الدخول فقط
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('appContainer').style.display = 'none';
+        // التأكد من وجود مستخدم admin افتراضي إذا لم يكن موجوداً
+        db.collection('users').where('username', '==', 'admin').get().then(snap => {
+            if(snap.empty) {
+                db.collection('users').add({ username: "admin", password: "123456", phone: "0914268212", role: "admin", status: "active", subscription_end: "2099-12-31" });
+            }
+        });
+    };
+
+    // ربط الأحداث (الإجمالي في المبيعات)
+    document.addEventListener('input', function(e) {
+        if(e.target.id === 'sale-qty' || e.target.id === 'sale-price') {
+            let q = parseFloat(document.getElementById('sale-qty')?.value) || 0;
+            let p = parseFloat(document.getElementById('sale-price')?.value) || 0;
+            let totalSpan = document.getElementById('sale-total');
+            if(totalSpan) totalSpan.innerText = (q*p).toLocaleString('ar-LY', {maximumFractionDigits:1});
+        }
+    });
+</script>
+</body>
+</html>
